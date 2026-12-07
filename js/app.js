@@ -31,7 +31,7 @@
   const pad = n => String(n).padStart(2, '0');
   const plural = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; return f[a > 10 && a < 20 ? 2 : b > 1 && b < 5 ? 1 : b === 1 ? 0 : 2]; };
   const votesWord = n => `${n} ${plural(n, ['голос', 'голоса', 'голосов'])}`;
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const cap = s => { s = String(s == null ? '' : s); return s.charAt(0).toUpperCase() + s.slice(1); };
 
   const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
   const ICO = {
@@ -294,7 +294,11 @@
   function go(d) {
     if (busy || !carRoot) return;
     busy = true; carRoot.classList.add('out');
-    setTimeout(() => { S.idx = (S.idx + d + TOTAL) % TOTAL; build(); carRoot.classList.remove('out'); busy = false; }, 280);
+    setTimeout(() => {
+      S.idx = (S.idx + d + TOTAL) % TOTAL;
+      try { build(); } catch (e) { console.error(e); delete S.my[nominations[S.idx].id]; try { build(); } catch (e2) { console.error(e2); const nn = nominations[S.idx]; carRoot.replaceChildren(h('div', { class: 'car-info' }, h('h3', {}, nn.title), h('p', {}, nn.desc), h('button', { class: 'gem-btn', type: 'button', onclick: () => openPicker(nn.id) }, h('span', { class: 'gem-btn-in' }, 'Выбрать')), h('div', { class: 'car-count' }, h('span', {}, `${pad(nn.id)} / ${TOTAL}`)))); } }
+      carRoot.classList.remove('out'); busy = false;
+    }, 280);
   }
   function build() {
     const n = nominations[S.idx], pv = nominations[(S.idx + TOTAL - 1) % TOTAL], nx = nominations[(S.idx + 1) % TOTAL];
@@ -537,6 +541,8 @@
   async function boot() {
     await api.init();
     S.my = await api.myVotes();
+    // выкидываем всё, что не проходит проверку (старые/битые голоса не должны ломать сайт)
+    for (const k of Object.keys(S.my)) { const ok = D.sanitize(+k, S.my[k]); if (ok) S.my[k] = { ...S.my[k], ...ok }; else delete S.my[k]; }
     $('#app').replaceChildren(homeView());
     renderNav();
     document.title = `MWA — ${config.brand} ${config.year}`;

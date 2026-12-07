@@ -67,6 +67,8 @@
   const couples = [
     { id: 'zhenya-vika', name: 'Женя и Вика', short: 'Женя & Вика', photo: 'assets/couples/zhenya-vika.webp' },
     { id: 'timur-vera',  name: 'Тимур и Вера', short: 'Тимур & Вера', photo: 'assets/couples/timur-vera.webp' },
+    // НОВАЯ ПАРА: замени имя и положи фото вместо assets/couples/pair3.webp (пока там заглушка)
+    { id: 'pair3', name: 'Имя и Имя', short: 'Имя & Имя', photo: 'assets/couples/pair3.webp' },
   ];
   // Готовые компании. members — те, у кого есть фото на сайте (рисуются в коллаже);
   // names — полный состав для подписи (в т.ч. тех, кого пока нет в people).
