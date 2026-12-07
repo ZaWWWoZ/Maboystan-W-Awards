@@ -1,0 +1,8 @@
+{
+  "name": "mwa-maboystan-w-awards",
+  "version": "1.0.0",
+  "description": "MWA — Maboystan W-Awards: сайт голосования за номинации года",
+  "private": true,
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
