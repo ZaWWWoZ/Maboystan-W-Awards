@@ -224,6 +224,23 @@ body.lock { overflow: hidden; }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq p { padding: 0 4px 24px; color: var(--mute); max-width: 620px; }
 
+.rules-tools { margin-top: 18px; }
+.rules { display: grid; max-width: 860px; margin: 22px auto 0; text-align: left; border-top: 1px solid var(--line); }
+.rl { border-bottom: 1px solid var(--line); }
+.rl summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 18px; padding: 20px 4px; transition: color .4s; }
+.rl summary::-webkit-details-marker { display: none; }
+.rl summary:hover { color: var(--gsoft); }
+.rl summary::after { content: '+'; margin-left: auto; font: 300 28px/1 var(--font); color: var(--g); transition: transform .5s var(--ease); }
+.rl[open] summary::after { transform: rotate(45deg); }
+.rn { flex: none; width: 38px; font: 400 22px/1 var(--serif); letter-spacing: .06em; color: var(--g); }
+.rt { font: 700 clamp(16px, 2vw, 18px)/1.3 var(--font); }
+.rl-body { padding: 0 4px 22px 56px; display: grid; gap: 12px; animation: fade .5s both; }
+.rl-note { color: var(--mute); font-style: italic; }
+.rl-item { display: grid; grid-template-columns: 46px 1fr; gap: 10px; color: #c9d8ce; line-height: 1.55; }
+.rl-item b { color: var(--g); font-weight: 700; font-size: 14px; padding-top: 2px; letter-spacing: .02em; }
+.rl-item span { overflow-wrap: anywhere; }
+.footer .link { white-space: nowrap; }
+
 .footer { margin-top: clamp(72px, 10vw, 128px); padding: 40px 0; color: var(--mute); font-size: 14px; position: relative; }
 .footer::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(34, 240, 142, .35) 50%, transparent); }
 .footer .container { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -309,6 +326,8 @@ body.lock { overflow: hidden; }
   .mini { display: grid; }
 }
 @media (max-width: 720px) {
+  .rl-body { padding-left: 4px; }
+  .rn { width: 30px; font-size: 19px; }
   :root { --nav-h: 64px; }
   .hero-sky { background-image: url(../assets/art/hero_m.webp); background-position: 50% 78%; }
   #noms .flora { display: none; }
@@ -363,3 +382,22 @@ body.lock { overflow: hidden; }
 .evempty b { font: 400 22px var(--serif); color: #fff; letter-spacing: .04em; }
 @media (max-width: 1100px) { .cgrid.companies { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .cgrid.companies { grid-template-columns: 1fr; } .evin { grid-template-columns: 1fr; } .cand.company .cut .nm { font-size: 13.5px; } }
+
+
+/* ===== варианты без людей: завозы и учителя ===== */
+.cgrid.opts { grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 980px; margin-inline: auto; }
+.cgrid.few { grid-template-columns: repeat(auto-fit, minmax(190px, 230px)); justify-content: center; gap: 16px; }
+.cut.opt img { position: absolute; inset: 0; left: 0; bottom: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform: none; filter: none; }
+.cand:hover .cut.opt img { transform: scale(1.04); }
+.opt-ph { position: absolute; inset: 0; width: 100%; text-align: center; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 18px 16px 22px; text-align: center; z-index: 1; }
+.opt-w { font: 400 clamp(56px, 7vw, 84px)/1 var(--serif); color: rgba(255, 255, 255, .16); letter-spacing: .02em; }
+.opt-ph b { font: 400 clamp(17px, 1.9vw, 22px)/1.25 var(--serif); letter-spacing: .05em; color: #eafff4; text-wrap: balance; text-shadow: 0 2px 14px rgba(0, 30, 16, .7); }
+.picked .cut.opt { width: clamp(180px, 26vw, 260px); }
+@media (max-width: 900px) { .cgrid.opts { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .cgrid.opts { grid-template-columns: repeat(2, 1fr); gap: 10px; } .opt-ph b { font-size: 15px; } .cgrid.few { grid-template-columns: repeat(2, 1fr); } }
+
+/* плашка «список кандидатов обновился» */
+.demo-strip.notice { display: flex !important; gap: 14px; flex-wrap: wrap; padding: 10px 52px 10px 16px; background: #3d2c07; color: #ffe7b0; }
+.demo-strip.notice b { color: #ffd166; letter-spacing: 0; }
+.demo-strip.notice .notice-go { position: static; transform: none; opacity: 1; padding: 7px 16px; border-radius: 999px; background: #ffd166; color: #2a1c00; font-weight: 800; }
+.demo-strip.notice .notice-x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }

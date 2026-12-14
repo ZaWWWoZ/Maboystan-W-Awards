@@ -52,7 +52,12 @@
   const post = async (url, payload, headers = {}) => {
     const r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload), cache: 'no-store', redirect: 'follow' });
     let j = null; try { j = await r.json(); } catch (e) {}
-    if (!r.ok || (j && j.error)) throw new Error((j && j.error) || 'Не удалось отправить. Попробуй ещё раз');
+    if (!r.ok || (j && j.error)) {
+      let m = (j && j.error) || 'Не удалось отправить. Попробуй ещё раз';
+      // сообщения старой версии скрипта в Google Таблице — владельцу сайта надо обновить скрипт (см. README)
+      if (/Такого завоза нет|Неизвестное действие/.test(m)) { console.error('MWA: скрипт в Google Таблице устарел — вставь свежий backend/google-apps-script.gs и опубликуй новую версию'); m = 'Сервер обновляется. Попробуй чуть позже или напиши организаторам'; }
+      throw new Error(m);
+    }
     return j || {};
   };
   const mkId = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -75,7 +80,12 @@
       if (D.config.backend) {
         try {
           const j = await Promise.race([post(D.config.backend, { a: 'ping' }, { 'content-type': 'text/plain;charset=utf-8' }), new Promise((_, no) => setTimeout(no, 9000))]);
-          if (j && j.mwa) { this.mode = 'remote'; return this.mode; }
+          if (j && j.mwa) {
+            this.mode = 'remote';
+            if ((j.v || 0) < (D.config.scriptVersion || 0)) console.warn('MWA: скрипт в Google Таблице старой версии (' + (j.v || 1) + '), нужна ' + D.config.scriptVersion + '. Обнови его: README, раздел «Обновить скрипт».');
+            else if (j.lists && j.lists !== D.listsSignature()) console.warn('MWA: списки кандидатов на сайте и в скрипте Google различаются. Обнови скрипт: README, раздел «Обновить скрипт».');
+            return this.mode;
+          }
         } catch (e) { /* дальше пробуем остальное */ }
       }
       try {
@@ -85,9 +95,11 @@
       return this.mode;
     },
 
+    stale: [],   // номинации, где голос сброшен из-за обновлённого списка кандидатов (сообщает скрипт)
+
     async myVotes() {
       if (this.mode !== 'local') {
-        try { const j = await this.rpc('me'); set('my', j.votes || {}); return j.votes || {}; } catch (e) {}
+        try { const j = await this.rpc('me'); this.stale = j.stale || []; set('my', j.votes || {}); return j.votes || {}; } catch (e) {}
       }
       return get('my', {});
     },
@@ -97,12 +109,7 @@
       const clean = D.sanitize(cat, choice);
       if (!clean) throw new Error('Проверь выбор — что-то не так');
       if (this.mode !== 'local') {
-        let sent = clean;
-        // совместимость со старым скриптом таблицы: он принимает «Завоз» только как предложенное событие
-        if (this.mode === 'remote' && cat === 6 && clean.text) {
-          try { const ev = await this.propose(clean.text); sent = { text: clean.text, event: ev.id }; } catch (e) { /* пробуем обычный голос */ }
-        }
-        const j = await this.rpc('vote', { cat, choice: sent, label: D.labelOf(cat, clean), title: D.byId[cat].title });
+        const j = await this.rpc('vote', { cat, choice: clean, label: D.labelOf(cat, clean), title: D.byId[cat].title });
         if (j.choice) Object.assign(clean, j.choice);
       }
       const my = get('my', {}); my[cat] = clean; set('my', my);
@@ -111,9 +118,7 @@
 
     /** Предложенные «завозы». */
     async events() {
-      if (this.mode !== 'local') {
-        try { const j = await this.rpc('events'); return j.events || []; } catch (e) { return []; }
-      }
+      if (this.mode !== 'local') { const j = await this.rpc('events'); return j.events || []; }
       return get('events', []);
     },
     async propose(text) {

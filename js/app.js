@@ -82,18 +82,44 @@
   }
   const av = p => h('div', { class: 'av' }, h('img', { src: p.photo, alt: '', loading: 'lazy' }));
 
+  /* ---------- завозы и учителя: положил файл assets/zavoz/<id>.(webp|png|jpg) — картинка появилась сама ---------- */
+  const EXTS = ['webp', 'png', 'jpg', 'jpeg'];
+  const findPhoto = base => new Promise(res => {
+    let i = 0;
+    const next = () => {
+      if (i >= EXTS.length) return res('');
+      const url = base + '.' + EXTS[i++], im = new Image();
+      im.onload = () => res(url); im.onerror = next; im.src = url;
+    };
+    next();
+  });
+  const OPTS = {};   // 'номинация:id' -> вариант
+  nominations.forEach(n => (n.options || []).forEach(o => { OPTS[n.id + ':' + o.id] = o; o.img = ''; }));
+  const resolvePhotos = () => Promise.all(Object.values(OPTS).map(async o => { o.img = await findPhoto(o.photo); }));
+  const optOf = (catId, c) => OPTS[catId + ':' + c.opt];
+  /** Карточка варианта: с картинкой, а если файла нет — с названием на красивой заглушке. */
+  function optTile(o, opts = {}) {
+    const t = h('div', { class: 'cut opt' + (o.img ? ' has' : '') });
+    if (o.img) t.append(h('img', { src: o.img, alt: o.name, loading: opts.eager ? 'eager' : 'lazy', decoding: 'async' }));
+    else t.append(h('div', { class: 'opt-ph' }, h('span', { class: 'opt-w' }, 'W'), h('b', {}, o.name)));
+    if (opts.name && o.img) t.append(h('div', { class: 'nm' }, o.name));
+    return t;
+  }
+
   /** Кто изображён в выборе: люди, пара или компания (у всех есть photo и name). */
   function entries(c) {
     if (!c) return [];
     if (c.ids && c.ids.length) return c.ids.map(i => P[i]).filter(Boolean);
     if (c.couple && COUPLE[c.couple]) return [COUPLE[c.couple]];
     if (c.company && COMPANY[c.company]) return [COMPANY[c.company]];
+    if (c.opt) { const o = OPTS[(c.cat || '') + ':' + c.opt] || Object.values(OPTS).find(x => x.id === c.opt); return o && o.img ? [{ name: o.name, photo: o.img }] : []; }
     return [];
   }
   function labelOf(n, c) {
     if (n.type === 'person') return P[c.ids[0]].name;
+    if (n.type === 'choice') return optOf(n.id, c).name;
     if (n.type === 'couple') return COUPLE[c.couple].short;
-    if (n.type === 'group') return c.company ? COMPANY[c.company].name : c.ids ? c.ids.map(i => P[i].short).join(' · ') : cap(c.text);
+    if (n.type === 'group') return COMPANY[c.company].name;
     if (n.type === 'text') return cap(c.text);
     if (n.type === 'event') return cap(c.text);
     if (n.type === 'custom') return `«${cap(c.title)}» — ${P[c.ids[0]].short}`;
@@ -177,6 +203,7 @@
     return h('footer', { class: 'footer' }, h('div', { class: 'container' },
       sponsorMark(),
       h('span', {}, `${config.brand} · ${config.year}`),
+      h('a', { class: 'link', href: '#rules', onclick: e => { e.preventDefault(); const el = $('#rules'); el && el.scrollIntoView({ behavior: 'smooth' }); } }, 'Правила'),
       h('span', {}, 'Всё создано при поддержке ', h('b', {}, config.sponsor))));
   }
 
@@ -186,7 +213,7 @@
     const kids = [h('img', { class: 'gem-img', src: emblem(n), alt: n.title, decoding: 'async', draggable: 'false' })];
     const ent = entries(c).slice(0, 3);
     if (ent.length) {
-      kids.push(h('div', { class: 'gem-people n' + ent.length + (c.couple || c.company ? ' wide' : '') }, ent.map(e => h('img', { src: e.photo, alt: e.name, decoding: 'async', draggable: 'false' }))));
+      kids.push(h('div', { class: 'gem-people n' + ent.length + (c.couple || c.company || c.opt ? ' wide' : '') }, ent.map(e => h('img', { src: e.photo, alt: e.name, decoding: 'async', draggable: 'false' }))));
     } else if (c) {
       kids.push(h('div', { class: 'gem-letter' }, (c.event ? 'W' : (c.text || c.title || '?').trim().charAt(0).toUpperCase())));
     }
@@ -243,9 +270,10 @@
         h('h2', { class: 'title sm' }, 'Вопрос — ответ'),
         h('div', { class: 'faq' },
           faq('Как проголосовать?', 'Выбери номинацию, нажми на фото нужного человека и подтверди. Регистрация не нужна.'),
-          faq('Сколько у меня голосов?', `По одному в каждой из ${TOTAL} номинаций. Для пар и компаний выбираешь сразу нескольких человек.`),
+          faq('Сколько у меня голосов?', `По одному в каждой из ${TOTAL} номинаций. Голосовать во всех не обязательно.`),
           faq('Можно ли поменять голос?', 'Да. Пока голосование открыто, просто открой номинацию и выбери другого.'),
           faq('Когда итоги?', 'Победителей объявим на церемонии. До неё результаты скрыты.')))),
+      rulesSection(),
       footer());
 
     if (config.deadline) {
@@ -260,6 +288,28 @@
     return page;
   }
   const faq = (q, a) => h('details', {}, h('summary', {}, q), h('p', {}, a));
+
+  /* ---------- правила премии (текст — в js/rules.js) ---------- */
+  function rulesSection() {
+    const R = window.MWA_RULES || [];
+    if (!R.length) return null;
+    const list = h('div', { class: 'rules' }, R.map(sec => h('details', { class: 'rl' },
+      h('summary', {}, h('span', { class: 'rn' }, pad(sec.n)), h('span', { class: 'rt' }, sec.title)),
+      h('div', { class: 'rl-body' },
+        sec.note ? h('p', { class: 'rl-note' }, sec.note) : null,
+        sec.items.map(([num, text]) => h('div', { class: 'rl-item' }, h('b', {}, num), h('span', {}, text)))))));
+    const all = h('button', { class: 'link', type: 'button' }, 'Раскрыть все');
+    all.addEventListener('click', () => {
+      const open = [...list.children].some(d => !d.open);
+      [...list.children].forEach(d => { d.open = open; });
+      all.textContent = open ? 'Свернуть все' : 'Раскрыть все';
+    });
+    return h('section', { class: 'section', id: 'rules' }, h('div', { class: 'container center' },
+      h('h2', { class: 'title sm' }, 'Правила премии'),
+      h('p', { class: 'sub' }, 'Коротко: не будь токсичным, и всё будет круто. Полный текст ниже.'),
+      h('div', { class: 'rules-tools' }, all),
+      list));
+  }
 
   /* ---------- главный блок: Королева и Король ---------- */
   let royalRoot = null;
@@ -339,11 +389,11 @@
     S.idx = id - 1;
     const sheet = $('#sheet');
     let prev = S.my[id] || null;
-    const st = { event: (prev && prev.event) || '', ids: prev && prev.ids ? [...prev.ids] : [], text: (prev && prev.text) || '', title: (prev && prev.title) || '', couple: (prev && prev.couple) || '', company: (prev && prev.company) || '' };
-    if (pick && P[pick] && !prev && n.type !== 'text') { st.ids = [pick]; }
+    const st = { event: (prev && prev.event) || '', ids: prev && prev.ids ? [...prev.ids] : [], text: (prev && prev.text) || '', title: (prev && prev.title) || '', couple: (prev && prev.couple) || '', company: (prev && prev.company) || '', opt: (prev && prev.opt) || '' };
+    if (pick && P[pick] && !prev && n.type === 'person' && (!n.candidates || n.candidates.includes(pick))) { st.ids = [pick]; }
 
     const prevId = id === 1 ? TOTAL : id - 1, nextId = id === TOTAL ? 1 : id + 1;
-    const need = n.type === 'couple' ? 'Выбери пару' : n.type === 'group' ? (D.companies.length ? 'Выбери компанию' : `Выбери от ${n.min} до ${n.max}`) : n.type === 'text' ? 'Впиши ответ' : n.type === 'event' ? 'Выбери завоз или предложи свой' : n.type === 'custom' ? 'Придумай и выбери' : 'Выбери одного';
+    const need = n.type === 'couple' ? 'Выбери пару' : n.type === 'group' ? 'Выбери компанию' : n.type === 'choice' ? 'Выбери один вариант' : 'Выбери одного';
 
     const root = h('div', { class: 'sheet-in' });
     const bar = h('div', { class: 'abar' });
@@ -384,10 +434,11 @@
     }
     function current() {
       if (n.type === 'couple') return { couple: st.couple };
+      if (n.type === 'choice') return { opt: st.opt };
       if (n.type === 'event') return { event: st.event, text: st.text };
       if (n.type === 'text') return { text: st.text };
       if (n.type === 'custom') return { ids: st.ids, title: st.title };
-      if (n.type === 'group') return st.company ? { company: st.company } : st.ids.length ? { ids: st.ids } : { text: st.text };
+      if (n.type === 'group') return { company: st.company };
       return { ids: st.ids };
     }
     const choice = () => D.sanitize(id, current());
@@ -395,31 +446,35 @@
 
     function card(p, kind, onclick) {
       const tick = h('span', { class: 'tick', 'aria-hidden': 'true' });
-      const el = h('button', { type: 'button', class: 'cand' + (kind !== 'p' ? ' ' + kind : ''), 'aria-pressed': 'false', onclick }, tick, cut(p, { name: true }));
+      const el = h('button', { type: 'button', class: 'cand' + (kind !== 'p' ? ' ' + kind : ''), 'aria-pressed': 'false', onclick }, tick, kind === 'opt' ? optTile(p, { name: true }) : cut(p, { name: true }));
       return { p, el, tick, kind };
     }
     function buildGrid() {
       if (n.type === 'couple') {
         cards = D.couples.map(cp => card(cp, 'couple', () => pickOne('couple', cp.id)));
-        gridBox.replaceChildren(...cards.map(c => c.el)); gridBox.classList.add('couples');
-        return;
-      }
-      if (n.type === 'group' && D.companies.length) {
+        gridBox.classList.add('couples');
+      } else if (n.type === 'group') {
         cards = D.companies.map(co => card(co, 'company', () => pickOne('company', co.id)));
-        gridBox.replaceChildren(...cards.map(c => c.el)); gridBox.classList.add('companies');
-        return;
+        gridBox.classList.add('companies');
+      } else if (n.type === 'choice') {
+        cards = n.options.map(o => card(o, 'opt', () => pickOne('opt', o.id)));
+        gridBox.classList.add('opts');
+      } else {
+        const list = n.candidates ? n.candidates.map(pid => P[pid]) : people;   // только кандидаты, в том порядке, как в data.js
+        cards = list.map(p => card(p, 'p', () => toggle(p.id)));
+        if (list.length <= 5) gridBox.classList.add('few');
       }
-      cards = people.filter(p => !n.filter || p.gender === n.filter).map(p => card(p, 'p', () => toggle(p.id)));
       gridBox.replaceChildren(...cards.map(c => c.el));
     }
     function buildTools() {
-      tools.replaceChildren(h('span', {}, need + (n.type === 'group' && !D.companies.length ? ' — нажимай на фото' : '') + (n.filter ? (n.filter === 'm' ? ' · только парни' : ' · только девушки') : '')));
+      tools.replaceChildren(h('span', {}, need));
     }
 
     /* ---------- «Завоз года»: предложенные события ---------- */
     const evList = h('div', { class: 'evlist' });
-    let evs = [];
+    let evs = [], evErr = false;
     function drawEvs() {
+      if (evErr && !evs.length) { evList.replaceChildren(h('div', { class: 'evempty' }, h('b', {}, 'Не получилось загрузить список'), h('span', {}, 'Проверь интернет и открой номинацию ещё раз. Свой завоз предложить всё равно можно.'))); return; }
       if (!evs.length) { evList.replaceChildren(h('div', { class: 'evempty' }, h('b', {}, 'Пока пусто'), h('span', {}, 'Никто ещё не предложил завоз. Будь первым — напиши событие выше.'))); return; }
       evList.replaceChildren(...evs.map(ev => {
         const on = st.event === ev.id;
@@ -449,9 +504,9 @@
     function refresh() {
       cards.forEach(({ p, el, tick, kind }) => {
         const i = st.ids.indexOf(p.id);
-        const on = kind === 'couple' ? st.couple === p.id : kind === 'company' ? st.company === p.id : i >= 0;
+        const on = kind === 'couple' ? st.couple === p.id : kind === 'company' ? st.company === p.id : kind === 'opt' ? st.opt === p.id : i >= 0;
         el.classList.toggle('sel', on); el.setAttribute('aria-pressed', on);
-        tick.textContent = on ? (kind === 'p' && n.type === 'group' ? i + 1 : '✓') : '';
+        tick.textContent = on ? '✓' : '';
       });
       renderBar();
     }
@@ -460,8 +515,8 @@
       const c = choice(), saved = !!prev, changed = c && !(saved && same(c, prev));
       let small, main, a = null;
       if (!c) {
-        small = n.type === 'couple' ? 'Выбери пару' : n.type === 'group' ? (D.companies.length ? 'Выбери компанию или впиши свою' : `Выбрано ${st.ids.length} (нужно ${n.min}–${n.max})`) : n.type === 'custom' ? (st.title.trim().length < 3 ? 'Сначала название номинации' : 'Теперь выбери человека') : 'Твой выбор';
-        main = n.type === 'text' ? 'Впиши ответ выше' : 'Пока ничего не выбрано';
+        small = 'Твой выбор';
+        main = 'Пока ничего не выбрано';
       } else { small = saved && !changed ? 'Твой текущий голос' : 'Твой выбор'; main = labelOf(n, c); a = avatars(c); }
       const btn = h('button', { type: 'button', class: 'btn btn-primary', disabled: !changed || api.closed, onclick: submit },
         saved ? 'Изменить голос' : 'Выбрать', icon('check'));
@@ -489,7 +544,8 @@
       const ent = entries(c);
       const picked = ent.length
         ? h('div', { class: 'picked' }, ent.slice(0, 3).map(e => cut(e, { eager: true })))
-        : h('div', { class: 'picked' }, h('div', { class: 'cut', style: 'display:grid;place-items:center;font:900 80px var(--display);color:#fff;aspect-ratio:1' }, (c.text || '?')[0].toUpperCase()));
+        : c.opt && optOf(id, c) ? h('div', { class: 'picked' }, optTile(optOf(id, c), { eager: true }))
+        : h('div', { class: 'picked' }, h('img', { class: 'sh-emblem', src: emblem(n), alt: '' }));
       if (all && wasNew) setTimeout(() => { fx.rain(3000); }, 300);
       sheet.scrollTop = 0;
       root.replaceChildren(top(), h('div', { class: 'done' },
@@ -510,12 +566,12 @@
     } else if (n.type === 'event') {
       body.append(evForm(), h('div', { class: 'sep' }, 'Номинанты'), evList);
       drawEvs();
-      api.events().then(l => { evs = l; if (st.event && !evs.some(x => x.id === st.event)) { st.event = ''; st.text = ''; } drawEvs(); refresh(); });
+      api.events().then(l => { evs = l; if (st.event && !evs.some(x => x.id === st.event)) { st.event = ''; st.text = ''; } drawEvs(); refresh(); })
+        .catch(() => { evErr = true; drawEvs(); });
     } else {
       if (n.type === 'custom') body.append(fieldText('title', n.label, n.placeholder, n.ideas), h('div', { class: 'sep' }, 'Кто это заслужил'));
       buildTools(); buildGrid();
       body.append(tools, gridBox);
-      if (n.type === 'group') body.append(h('div', { class: 'sep', style: 'margin-top:34px' }, 'или'), fieldText('text', n.label, n.placeholder));
     }
     root.append(top(),
       h('div', { class: 'sh-head' },
@@ -538,13 +594,36 @@
     openPicker(+m[1], pick);
   }
 
+  /** Плашка сверху: в этих номинациях список кандидатов поменялся, и прежний голос не подошёл. */
+  function showDroppedNotice(cats) {
+    const bar = h('div', { class: 'demo-strip notice', role: 'status' },
+      h('span', {}, h('b', {}, 'Список кандидатов обновился.'), ' Твой голос сброшен: ' + cats.map(c => '«' + N[c].title + '»').join(', ') + '. Проголосуй там заново.'),
+      h('button', { type: 'button', class: 'notice-go', onclick: () => { bar.remove(); openPicker(cats[0]); } }, 'Выбрать'),
+      h('button', { type: 'button', class: 'notice-x', 'aria-label': 'Закрыть', onclick: () => bar.remove() }, '✕'));
+    document.body.prepend(bar);
+  }
+
   async function boot() {
     await api.init();
-    S.my = await api.myVotes();
-    // выкидываем всё, что не проходит проверку (старые/битые голоса не должны ломать сайт)
-    for (const k of Object.keys(S.my)) { const ok = D.sanitize(+k, S.my[k]); if (ok) S.my[k] = { ...S.my[k], ...ok }; else delete S.my[k]; }
+    const photos = resolvePhotos();
+    const raw = await api.myVotes();
+    // Оставляем только те голоса, которые проходят проверку по ТЕКУЩЕМУ списку кандидатов.
+    // Остальные считаются отменёнными: человеку надо проголосовать в этой номинации заново.
+    S.my = {};
+    const dropped = new Set((api.stale || []).map(Number));
+    for (const k of Object.keys(raw)) {
+      const cat = +k;
+      if (!N[cat]) continue;
+      const ok = D.sanitize(cat, raw[k]);
+      if (ok) S.my[cat] = ok; else dropped.add(cat);
+    }
+    for (const cat of Object.keys(S.my)) dropped.delete(+cat);
+    await Promise.race([photos, new Promise(r => setTimeout(r, 1500))]);
     $('#app').replaceChildren(homeView());
     renderNav();
+    photos.then(() => { refreshCar(); refreshRoyal(); });
+    const cats = [...dropped].filter(c => N[c]).sort((a, b) => a - b);
+    if (cats.length) showDroppedNotice(cats);
     document.title = `MWA — ${config.brand} ${config.year}`;
     openFromHash();
     addEventListener('hashchange', openFromHash);
