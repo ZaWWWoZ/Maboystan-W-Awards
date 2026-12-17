@@ -57,7 +57,7 @@
     { id: 'ferz',        name: 'Ферзь',           short: 'Ферзь',    gender: 'm' },
     { id: 'chyorny',     name: 'Чёрный',          short: 'Чёрный',   gender: 'm' },
     { id: 'erkin',       name: 'Эркин',           short: 'Эркин',    gender: 'm' },
-    { id: 'anya-l',      name: 'Аня Лукуцова',    short: 'Аня Л.',   gender: 'f' },
+    { id: 'anya-l',      name: 'Аня Лукутцова',    short: 'Аня Л.',   gender: 'f' },
     { id: 'artemiy',     name: 'Артемий Плак',    short: 'Артемий',  gender: 'm' },
     { id: 'mitya',       name: 'Митя Силантьев',  short: 'Митя',     gender: 'm', full: 'Дмитрий Силантьев' },
     { id: 'kram',        name: 'Крам',            short: 'Крам',     gender: 'm', full: 'Крам (тренер)' },
