@@ -71,6 +71,7 @@
     { id: 'timur-vera',  name: 'Тимур и Вера', short: 'Тимур & Вера', photo: 'assets/couples/timur-vera.webp' },
     { id: 'dima-toma',   name: 'Дима и Тома',  short: 'Дима & Тома',  photo: 'assets/couples/dima-toma.webp' },
     { id: 'zhenya-vika', name: 'Женя и Вика',  short: 'Женя & Вика',  photo: 'assets/couples/zhenya-vika.webp' },
+    { id: 'da-le', name: 'НЕ Даша и НЕ Лёня',  short: 'Д̶а̶ш̶а̶ & Л̶ё̶н̶я̶',  photo: 'assets/couples/da-le.webp' },
   ];
   // Готовые компании. members — id людей из списка выше (рисуются на коллаже assets/companies/<id>.webp);
   // names — как компания подписана на сайте. Фото-коллаж можно заменить настоящей фотографией (имя файла то же).
