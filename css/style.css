@@ -401,3 +401,13 @@ body.lock { overflow: hidden; }
 .demo-strip.notice b { color: #ffd166; letter-spacing: 0; }
 .demo-strip.notice .notice-go { position: static; transform: none; opacity: 1; padding: 7px 16px; border-radius: 999px; background: #ffd166; color: #2a1c00; font-weight: 800; }
 .demo-strip.notice .notice-x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+
+
+/* ===== голосование завершено ===== */
+.closed-box { display: grid; justify-items: center; gap: 16px; }
+.closed-badge { padding: 9px 22px; border-radius: 999px; border: 1px solid rgba(255, 209, 102, .55); background: rgba(255, 209, 102, .1); color: #ffe3a3; font: 400 clamp(15px, 1.8vw, 19px)/1 var(--serif); letter-spacing: .18em; text-transform: uppercase; box-shadow: 0 0 30px rgba(255, 209, 102, .12); }
+.closed-box p { max-width: 460px; color: #d4e4da; text-shadow: 0 2px 14px rgba(0, 18, 10, .9); text-wrap: balance; }
+.pill.closed { padding: 9px 16px; font-size: 13px; color: #ffe3a3; border-color: rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .08); cursor: default; }
+.cand.static { cursor: default; pointer-events: none; }
+.cand.static .tick { display: none; }
+@media (max-width: 720px) { .pill.closed { padding: 8px 12px; font-size: 12px; } }

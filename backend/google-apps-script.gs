@@ -9,6 +9,7 @@
  */
 var SCRIPT_VERSION = 4;         // версия скрипта: сайт сравнивает её и подсказывает, если скрипт устарел
 var NOMINATIONS = 15;           // сколько номинаций на сайте
+var VOTING_OPEN = false;        // false — голосование закрыто: скрипт перестаёт принимать голоса (таблицу не трогает). true — снова открыто
 
 // <LISTS:begin> — этот блок собирается автоматически из js/data.js (tools/update-script.js). Руками не править.
 var LISTS_VERSION = "7aa0dc2";
@@ -32,14 +33,16 @@ function setup() {
 
   var t = ss.getSheetByName(S_TOTAL) || ss.insertSheet(S_TOTAL, 0);
   t.clear();
-  t.getRange('A1').setFormula(
-    '=QUERY(\'' + S_VOTES + '\'!C2:H,"select Col1, Col2, Col3, count(Col3) where Col1 is not null and Col6 = \'да\' ' +
+  // Формулы: в таблицах с русской и многими другими локалями аргументы разделяются «;», в английской — «,».
+  // Скрипт пробует подходящий вариант и проверяет, что формула не выдала ошибку разбора.
+  putFormula_(ss, t.getRange('A1'),
+    '=IFERROR(QUERY(\'' + S_VOTES + '\'!C2:H|SEP|"select Col1, Col2, Col3, count(Col3) where Col1 is not null and Col6 = \'да\' ' +
     'group by Col1, Col2, Col3 order by Col1, count(Col3) desc ' +
-    'label Col1 \'№\', Col2 \'Номинация\', Col3 \'Выбор\', count(Col3) \'Голосов\'",0)');
+    'label Col1 \'№\', Col2 \'Номинация\', Col3 \'Выбор\', count(Col3) \'Голосов\'"|SEP|0)|SEP|"Пока нет голосов")');
   t.getRange('F1').setValue('Всего проголосовало человек:');
-  t.getRange('F2').setFormula('=IFERROR(COUNTA(UNIQUE(FILTER(\'' + S_VOTES + '\'!B2:B,\'' + S_VOTES + '\'!H2:H="да"))),0)');
+  putFormula_(ss, t.getRange('F2'), '=IFERROR(COUNTA(UNIQUE(FILTER(\'' + S_VOTES + '\'!B2:B|SEP|\'' + S_VOTES + '\'!H2:H="да")))|SEP|0)');
   t.getRange('F4').setValue('Голосов сброшено (кандидата уже нет в списке):');
-  t.getRange('F5').setFormula('=COUNTIF(\'' + S_VOTES + '\'!H2:H,"нет")');
+  putFormula_(ss, t.getRange('F5'), '=COUNTIF(\'' + S_VOTES + '\'!H2:H|SEP|"нет")');
   t.getRange('A1:D1').setFontWeight('bold').setBackground('#0f3b27').setFontColor('#ffffff');
   t.setColumnWidth(2, 220); t.setColumnWidth(3, 340); t.setColumnWidth(6, 330); t.setFrozenRows(1);
 
@@ -47,6 +50,20 @@ function setup() {
   if (old && old.getLastRow() <= 1) ss.deleteSheet(old);
   var def = ss.getSheetByName('Лист1') || ss.getSheetByName('Sheet1');
   if (def && ss.getSheets().length > 1 && def.getLastRow() === 0) ss.deleteSheet(def);
+}
+
+var SEMI_LANGS = 'ru uk be bg cs da de el es et fi fr hr hu id it lt lv nb nl no pl pt ro sk sl sr sv tr vi ca'.split(' ');
+/** Ставит формулу, подбирая разделитель аргументов под локаль таблицы. |SEP| в шаблоне — место разделителя. */
+function putFormula_(ss, range, tpl) {
+  var lang = String(ss.getSpreadsheetLocale() || 'en_US').split(/[_-]/)[0].toLowerCase();
+  var seps = SEMI_LANGS.indexOf(lang) >= 0 ? [';', ','] : [',', ';'];
+  for (var i = 0; i < seps.length; i++) {
+    range.setFormula(tpl.split('|SEP|').join(seps[i]));
+    SpreadsheetApp.flush();
+    var shown = String(range.getDisplayValue());
+    if (shown.indexOf('#ERROR') !== 0 && shown.indexOf('#NAME') !== 0) return true;
+  }
+  return false;
 }
 
 /* ---------- проверка по списку кандидатов ---------- */
@@ -125,6 +142,7 @@ function me_(ss, voter) {
 }
 
 function vote_(ss, req) {
+  if (!VOTING_OPEN) return { error: 'Голосование завершено' };
   var cat = parseInt(req.cat, 10);
   if (!(cat >= 1 && cat <= NOMINATIONS)) return { error: 'Нет такой номинации' };
   var choice = req.choice;

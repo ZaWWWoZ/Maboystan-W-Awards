@@ -9,6 +9,8 @@
     // Адрес Google Apps Script (см. README). Пусто — сайт работает в демо-режиме (голоса только в браузере)
     backend: 'https://script.google.com/macros/s/AKfycbwIucUQnE2Ipn-xByVVSHzPe53YnqOY5Sqo9DnHs_nyQzjEtSMseC3nRkAfRYALdMWQwQ/exec',
     // Версия данных. Меняешь строку — все голоса (на сервере и в браузерах) обнуляются, старый файл сохраняется в резерв.
+    // true — голосование закрыто: сайт показывает только кандидатов и правила, голосовать нельзя. Чтобы открыть заново — false.
+    closed: true,
     dataVersion: 'reset-2026-12-06',
     // Версия скрипта Google Таблицы, которая нужна этому сайту (сравнивается при запуске)
     scriptVersion: 4,
@@ -57,7 +59,7 @@
     { id: 'ferz',        name: 'Ферзь',           short: 'Ферзь',    gender: 'm' },
     { id: 'chyorny',     name: 'Чёрный',          short: 'Чёрный',   gender: 'm' },
     { id: 'erkin',       name: 'Эркин',           short: 'Эркин',    gender: 'm' },
-    { id: 'anya-l',      name: 'Аня Лукутцова',    short: 'Аня Л.',   gender: 'f' },
+    { id: 'anya-l',      name: 'Аня Лукуцова',    short: 'Аня Л.',   gender: 'f' },
     { id: 'artemiy',     name: 'Артемий Плак',    short: 'Артемий',  gender: 'm' },
     { id: 'mitya',       name: 'Митя Силантьев',  short: 'Митя',     gender: 'm', full: 'Дмитрий Силантьев' },
     { id: 'kram',        name: 'Крам',            short: 'Крам',     gender: 'm', full: 'Крам (тренер)' },
@@ -71,7 +73,6 @@
     { id: 'timur-vera',  name: 'Тимур и Вера', short: 'Тимур & Вера', photo: 'assets/couples/timur-vera.webp' },
     { id: 'dima-toma',   name: 'Дима и Тома',  short: 'Дима & Тома',  photo: 'assets/couples/dima-toma.webp' },
     { id: 'zhenya-vika', name: 'Женя и Вика',  short: 'Женя & Вика',  photo: 'assets/couples/zhenya-vika.webp' },
-    { id: 'da-le', name: 'НЕ Даша и НЕ Лёня',  short: 'Д̶а̶ш̶а̶ & Л̶ё̶н̶я̶',  photo: 'assets/couples/da-le.webp' },
   ];
   // Готовые компании. members — id людей из списка выше (рисуются на коллаже assets/companies/<id>.webp);
   // names — как компания подписана на сайте. Фото-коллаж можно заменить настоящей фотографией (имя файла то же).
@@ -127,7 +128,7 @@
       candidates: ['darya', 'bespapov', 'mitya', 'budkevich', 'lyonya'] },
     { id: 11, type: 'person', icon: 'alert',    title: 'Позор года',             desc: 'Человек, который ну о-о-о-очень сильно опозорился в этом году.',
       candidates: ['vera', 'mitya', 'lyonya', 'bespapov', 'ferz', 'stepanov'] },
-    { id: 12, type: 'person', icon: 'plus',     title: 'Вечно опаздывает',         desc: 'Тема этого года — «Вечно опаздывает». Голосуй за того, кто опаздывает чаще всех! В списке весь класс.' },
+    { id: 12, type: 'person', icon: 'plus',     title: 'На твой выбор!',         desc: 'Тема этого года — «Вечно опаздывает». Голосуй за того, кто опаздывает чаще всех! В списке весь класс.' },
     { id: 13, type: 'choice', icon: 'book',     title: 'Учитель года',           desc: 'Самый добрый, отличный и в общем лучший учитель в этом году.', options: teachers },
     { id: 14, type: 'person', icon: 'tiara',    title: 'Королева класса',        desc: 'Та девочка, которая ну просто «королева» в классе этого года!', featured: true,
       candidates: ['anya-l', 'anya', 'vera', 'darya', 'yesenka', 'vika', 'katya'] },

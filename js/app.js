@@ -8,6 +8,7 @@
   const P = Object.fromEntries(people.map(p => [p.id, p]));
   const N = D.byId;
   const COUPLE = Object.fromEntries(D.couples.map(x => [x.id, x]));
+  const CLOSED = !!config.closed || api.closed;   // голосование завершено: сайт только показывает кандидатов и правила
   const COMPANY = Object.fromEntries(D.companies.map(x => [x.id, x]));
   const TOTAL = nominations.length;
 
@@ -195,8 +196,9 @@
       h('div', { class: 'nav-r' },
         h('button', { class: 'snd' + (music.on ? ' on' : ''), type: 'button', 'aria-label': music.on ? 'Выключить музыку' : 'Включить музыку', title: music.on ? 'Выключить музыку' : 'Включить музыку',
           onclick: () => { music.toggle(); renderNav(); } }, icon(music.on ? 'sound' : 'mute')),
-        h('button', { class: 'pill' + (done === TOTAL ? ' full' : ''), type: 'button', style: `--p:${pct}`, title: 'Твой прогресс', onclick: () => openPicker(firstUnvoted() || 1) },
-          h('span', { class: 'ring' }, h('span', {}, done)), done === TOTAL ? 'Всё отдано' : `${done} из ${TOTAL}`)));
+        CLOSED ? h('span', { class: 'pill closed' }, 'Голосование завершено')
+          : h('button', { class: 'pill' + (done === TOTAL ? ' full' : ''), type: 'button', style: `--p:${pct}`, title: 'Твой прогресс', onclick: () => openPicker(firstUnvoted() || 1) },
+            h('span', { class: 'ring' }, h('span', {}, done)), done === TOTAL ? 'Всё отдано' : `${done} из ${TOTAL}`)));
   }
 
   function footer() {
@@ -241,7 +243,12 @@
           h('h1', {}, 'Главная премия года'),
           h('div', { class: 'year' }, config.date || config.year),
           h('div', { class: 'cta' },
-            h('button', { class: 'gem-btn', type: 'button', onclick: () => openPicker(firstUnvoted() || 1) },
+            CLOSED ? h('div', { class: 'closed-box' },
+              h('div', { class: 'closed-badge' }, 'Голосование завершено'),
+              h('p', {}, 'Голоса подсчитываются. Победителей объявим на церемонии.'),
+              h('button', { class: 'gem-btn', type: 'button', onclick: () => { const el = $('#royal'); el && el.scrollIntoView({ behavior: 'smooth' }); } },
+                h('span', { class: 'gem-btn-in' }, 'Смотреть кандидатов')))
+            : h('button', { class: 'gem-btn', type: 'button', onclick: () => openPicker(firstUnvoted() || 1) },
               h('span', { class: 'gem-btn-in' }, votedCount() ? (votedCount() === TOTAL ? 'Изменить голоса' : 'Продолжить') : 'Проголосовать'))),
           countBox),
         h('div', { class: 'stage', 'aria-hidden': 'true' }, h('div', { class: 'stage-people' }, STAGE.map((id, i) => h('img', { class: 'hp', src: P[id].photo, alt: '', style: `--d:${Math.abs(i - 4)}`, decoding: 'async' }))))),
@@ -255,7 +262,7 @@
 
       h('section', { class: 'section royal-sec', id: 'royal' }, h('div', { class: 'container center' },
         h('h2', { class: 'title' }, 'Король и Королева класса'),
-        h('p', { class: 'sub' }, 'Главные номинации вечера. Голосуй за них в первую очередь!'),
+        h('p', { class: 'sub' }, CLOSED ? 'Главные номинации вечера. Вот кто боролся за корону.' : 'Главные номинации вечера. Голосуй за них в первую очередь!'),
         royal())),
 
       h('section', { class: 'section', id: 'noms' },
@@ -263,16 +270,23 @@
         h('img', { class: 'flora r', src: 'assets/art/flora.webp', alt: '', 'aria-hidden': 'true' }),
         h('div', { class: 'container center' },
         h('h2', { class: 'title' }, `Номинации ${config.year}`),
-        h('p', { class: 'sub' }, 'Выбери, кто заслужил каждую награду. Голос можно поменять, пока голосование открыто.'),
+        h('p', { class: 'sub' }, CLOSED ? 'Кандидаты во всех номинациях. Голосование завершено, итоги — на церемонии.' : 'Выбери, кто заслужил каждую награду. Голос можно поменять, пока голосование открыто.'),
         carousel())),
 
       h('section', { class: 'section', id: 'faq' }, h('div', { class: 'container center' },
         h('h2', { class: 'title sm' }, 'Вопрос — ответ'),
         h('div', { class: 'faq' },
-          faq('Как проголосовать?', 'Выбери номинацию, нажми на фото нужного человека и подтверди. Регистрация не нужна.'),
-          faq('Сколько у меня голосов?', `По одному в каждой из ${TOTAL} номинаций. Голосовать во всех не обязательно.`),
-          faq('Можно ли поменять голос?', 'Да. Пока голосование открыто, просто открой номинацию и выбери другого.'),
-          faq('Когда итоги?', '21.12.2026 пройдёт церемония награждения в 413 кабинете. Тогда будут известны все победители!')))),
+          ...(CLOSED ? [
+            faq('Голосование уже закончилось?', 'Да. Голоса приняты и сейчас подсчитываются. Спасибо всем, кто проголосовал!'),
+            faq('Можно ли ещё проголосовать или поменять голос?', 'Нет, голосование закрыто. Отданные голоса изменить нельзя.'),
+            faq('Что можно посмотреть на сайте?', `Кандидатов во всех ${TOTAL} номинациях и правила премии.`),
+            faq('Когда итоги?', 'Победителей объявим на церемонии. До неё результаты скрыты.'),
+          ] : [
+            faq('Как проголосовать?', 'Выбери номинацию, нажми на фото нужного человека и подтверди. Регистрация не нужна.'),
+            faq('Сколько у меня голосов?', `По одному в каждой из ${TOTAL} номинаций. Голосовать во всех не обязательно.`),
+            faq('Можно ли поменять голос?', 'Да. Пока голосование открыто, просто открой номинацию и выбери другого.'),
+            faq('Когда итоги?', 'Победителей объявим на церемонии. До неё результаты скрыты.'),
+          ])))),
       rulesSection(),
       footer());
 
@@ -322,7 +336,7 @@
         h('h3', {}, n.title),
         c ? h('div', { class: 'car-chosen' }, avatars(c), h('span', {}, labelOf(n, c))) : h('p', {}, n.desc),
         h('button', { class: 'gem-btn', type: 'button', onclick: () => openPicker(n.id) },
-          h('span', { class: 'gem-btn-in' }, c ? 'Изменить выбор' : 'Выбрать')));
+          h('span', { class: 'gem-btn-in' }, CLOSED ? 'Кандидаты' : c ? 'Изменить выбор' : 'Выбрать')));
     }));
   }
   const refreshRoyal = () => { if (royalRoot) buildRoyal(); };
@@ -367,7 +381,7 @@
         c ? h('div', { class: 'car-chosen' }, avatars(c) || icon('check', 'chip g'), h('span', {}, labelOf(n, c)))
           : h('p', {}, n.desc),
         h('button', { class: 'gem-btn', type: 'button', onclick: () => openPicker(n.id) },
-          h('span', { class: 'gem-btn-in' }, c ? 'Изменить выбор' : 'Выбрать'))),
+          h('span', { class: 'gem-btn-in' }, CLOSED ? 'Кандидаты' : c ? 'Изменить выбор' : 'Выбрать'))),
       h('div', { class: 'car-count' },
         arrow('back', 'Предыдущая номинация', -1, 'mini'),
         h('span', {}, `${pad(n.id)} / ${TOTAL}`),
@@ -446,7 +460,7 @@
 
     function card(p, kind, onclick) {
       const tick = h('span', { class: 'tick', 'aria-hidden': 'true' });
-      const el = h('button', { type: 'button', class: 'cand' + (kind !== 'p' ? ' ' + kind : ''), 'aria-pressed': 'false', onclick }, tick, kind === 'opt' ? optTile(p, { name: true }) : cut(p, { name: true }));
+      const el = h('button', { type: 'button', class: 'cand' + (kind !== 'p' ? ' ' + kind : '') + (CLOSED ? ' static' : ''), 'aria-pressed': 'false', tabindex: CLOSED ? '-1' : null, onclick: CLOSED ? null : onclick }, tick, kind === 'opt' ? optTile(p, { name: true }) : cut(p, { name: true }));
       return { p, el, tick, kind };
     }
     function buildGrid() {
@@ -467,7 +481,7 @@
       gridBox.replaceChildren(...cards.map(c => c.el));
     }
     function buildTools() {
-      tools.replaceChildren(h('span', {}, need));
+      tools.replaceChildren(h('span', {}, CLOSED ? 'Кандидаты' : need));
     }
 
     /* ---------- «Завоз года»: предложенные события ---------- */
@@ -577,9 +591,9 @@
       h('div', { class: 'sh-head' },
         h('img', { class: 'sh-emblem', src: emblem(n), alt: '', decoding: 'async' }),
         h('h2', {}, n.title), h('p', {}, n.desc),
-        h('div', { class: 'sh-tags' }, h('span', { class: 'chip g' }, need), prev ? h('span', { class: 'chip' }, 'Ты уже голосовал') : null)),
+        h('div', { class: 'sh-tags' }, h('span', { class: 'chip g' }, CLOSED ? 'Голосование завершено' : need), !CLOSED && prev ? h('span', { class: 'chip' }, 'Ты уже голосовал') : null)),
       body);
-    sheet.replaceChildren(root, bar); sheet.hidden = false; sheet.scrollTop = 0; lockBody();
+    CLOSED ? sheet.replaceChildren(root) : sheet.replaceChildren(root, bar); sheet.hidden = false; sheet.scrollTop = 0; lockBody();
     refresh();
   }
 
@@ -604,9 +618,9 @@
   }
 
   async function boot() {
-    await api.init();
+    if (!CLOSED) await api.init();   // когда голосование закрыто, к серверу не обращаемся
     const photos = resolvePhotos();
-    const raw = await api.myVotes();
+    const raw = CLOSED ? {} : await api.myVotes();
     // Оставляем только те голоса, которые проходят проверку по ТЕКУЩЕМУ списку кандидатов.
     // Остальные считаются отменёнными: человеку надо проголосовать в этой номинации заново.
     S.my = {};
